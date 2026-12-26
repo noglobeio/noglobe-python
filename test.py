@@ -43,6 +43,16 @@ c.delete_user("robot")
 c.delete_policy("read-py")
 c.delete_objects("py-test", keys=["a b/ü?.txt"])
 c.delete_bucket("py-test")
+c.create_bucket(name="py-versions", versioning=True, encryption=True)
+for body in (b"one", b"two"):
+    c.put_object("py-versions", body, key="k", overwrite=True)
+versions = c.list_object_versions("py-versions", key="k")["versions"]
+with c.get_object("py-versions", key="k", version=versions[1]["id"]) as r:
+    assert r.read() == b"one"
+c.change_object_version("py-versions", key="k", id_=versions[1]["id"], action="restore")
+for v in c.list_object_versions("py-versions", key="k")["versions"]:
+    c.change_object_version("py-versions", key="k", id_=v["id"], action="delete")
+c.delete_bucket("py-versions")
 c.logout()
 fails(401, "Unauthenticated", c.list_buckets)
 print("ok")

@@ -32,9 +32,9 @@ class Calls:
         """List buckets."""
         return self._call("GET", ("/buckets",))
 
-    def create_bucket(self, *, name: str) -> Any:
+    def create_bucket(self, *, name: str, versioning: bool = _UNSET, object_lock: bool = _UNSET, encryption: bool = _UNSET) -> Any:
         """Create a bucket."""
-        return self._call("POST", ("/buckets",), body={"name": name})
+        return self._call("POST", ("/buckets",), body={"name": name, "versioning": versioning, "object_lock": object_lock, "encryption": encryption})
 
     def get_bucket(self, bucket: str) -> Any:
         """Details of a bucket."""
@@ -56,6 +56,42 @@ class Calls:
         """Remove the bucket policy."""
         return self._call("DELETE", ("/buckets/{bucket}/policy", bucket,))
 
+    def set_bucket_versioning(self, bucket: str, *, enabled: bool) -> Any:
+        """Turn versioning on or suspend it."""
+        return self._call("PUT", ("/buckets/{bucket}/versioning", bucket,), body={"enabled": enabled})
+
+    def set_bucket_encryption(self, bucket: str, *, enabled: bool) -> Any:
+        """Encrypt new objects on disk."""
+        return self._call("PUT", ("/buckets/{bucket}/encryption", bucket,), body={"enabled": enabled})
+
+    def set_bucket_object_lock(self, bucket: str, *, default: Any) -> Any:
+        """Turn object lock on, or change the default retention."""
+        return self._call("PUT", ("/buckets/{bucket}/object-lock", bucket,), body={"default": default})
+
+    def get_bucket_lifecycle(self, bucket: str) -> dict:
+        """Read the lifecycle rules."""
+        return self._call("GET", ("/buckets/{bucket}/lifecycle", bucket,))
+
+    def put_bucket_lifecycle(self, bucket: str, *, rules: list) -> Any:
+        """Replace the lifecycle rules; an empty list removes them."""
+        return self._call("PUT", ("/buckets/{bucket}/lifecycle", bucket,), body={"rules": rules})
+
+    def list_object_versions(self, bucket: str, *, key: str) -> dict:
+        """Versions of one object, newest first."""
+        return self._call("GET", ("/buckets/{bucket}/versions", bucket,), query={"key": key})
+
+    def change_object_version(self, bucket: str, *, key: str, id_: str, action: str) -> Any:
+        """Make a version the current one, or delete it for good."""
+        return self._call("POST", ("/buckets/{bucket}/versions", bucket,), body={"key": key, "id": id_, "action": action})
+
+    def list_deleted_objects(self, bucket: str, *, prefix: str = _UNSET, after: str = _UNSET) -> dict:
+        """Objects hidden by a delete marker."""
+        return self._call("GET", ("/buckets/{bucket}/deleted", bucket,), query={"prefix": prefix, "after": after})
+
+    def undelete_object(self, bucket: str, *, key: str, id_: str) -> Any:
+        """Bring a deleted object back."""
+        return self._call("POST", ("/buckets/{bucket}/undelete", bucket,), body={"key": key, "id": id_})
+
     def list_objects(self, bucket: str, *, prefix: str = _UNSET, after: str = _UNSET) -> Any:
         """List one folder level."""
         return self._call("GET", ("/buckets/{bucket}/objects", bucket,), query={"prefix": prefix, "after": after})
@@ -68,9 +104,9 @@ class Calls:
         """Upload an object (the body is its content)."""
         return self._call("PUT", ("/buckets/{bucket}/object", bucket,), query={"key": key, "overwrite": overwrite}, data=data)
 
-    def get_object(self, bucket: str, *, key: str) -> Any:
+    def get_object(self, bucket: str, *, key: str, version: str = _UNSET) -> Any:
         """Download an object."""
-        return self._call("GET", ("/buckets/{bucket}/download", bucket,), query={"key": key}, raw=True)
+        return self._call("GET", ("/buckets/{bucket}/download", bucket,), query={"key": key, "version": version}, raw=True)
 
     def delete_objects(self, bucket: str, *, keys: list = _UNSET, prefix: str = _UNSET) -> Any:
         """Delete keys or a whole prefix, up to 500 objects per call."""
