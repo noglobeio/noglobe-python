@@ -4,9 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "noglobe"
-version = "0.2.0"
+version = "0.4.0"
 description = "Client for the management API of noglobe object storage"
 readme = "README.md"
 requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["noglobe", "s3", "object-storage", "self-hosted", "iam", "minio-alternative"]
 dependencies = []
 classifiers = ["Private :: Do Not Upload"]

@@ -16,8 +16,8 @@ class Calls:
         """Confirm two-factor enrollment."""
         return self._call("POST", ("/auth/mfa/enroll/finish",), body={"enrollment_token": enrollment_token, "code": code})
 
-    def get_session(self) -> Any:
-        """Who is signed in."""
+    def get_session(self) -> dict:
+        """Who is signed in, and what they may administer."""
         return self._call("GET", ("/auth/session",))
 
     def change_password(self, *, current_password: str, new_password: str) -> Any:
@@ -76,6 +76,58 @@ class Calls:
         """Replace the lifecycle rules; an empty list removes them."""
         return self._call("PUT", ("/buckets/{bucket}/lifecycle", bucket,), body={"rules": rules})
 
+    def put_bucket_tags(self, bucket: str, *, tags: dict) -> Any:
+        """Replace the tags of a bucket."""
+        return self._call("PUT", ("/buckets/{bucket}/tags", bucket,), body={"tags": tags})
+
+    def put_bucket_cors(self, bucket: str, *, rules: list) -> Any:
+        """Replace the rules for web pages of other origins; an empty list removes them."""
+        return self._call("PUT", ("/buckets/{bucket}/cors", bucket,), body={"rules": rules})
+
+    def get_bucket_notifications(self, bucket: str) -> dict:
+        """Read the notification rules and what waits to be sent."""
+        return self._call("GET", ("/buckets/{bucket}/notifications", bucket,))
+
+    def put_bucket_notifications(self, bucket: str, *, rules: list) -> Any:
+        """Replace the notification rules; the field queue is ignored."""
+        return self._call("PUT", ("/buckets/{bucket}/notifications", bucket,), body={"rules": rules})
+
+    def get_bucket_replication(self, bucket: str) -> dict:
+        """Read the replication rules and what waits to be sent."""
+        return self._call("GET", ("/buckets/{bucket}/replication", bucket,))
+
+    def put_bucket_replication(self, bucket: str, *, rules: list) -> Any:
+        """Replace the replication rules; the field queue is ignored."""
+        return self._call("PUT", ("/buckets/{bucket}/replication", bucket,), body={"rules": rules})
+
+    def sync_bucket_replication(self, bucket: str, *, id_: str) -> Any:
+        """Copy all objects again that the other side does not have."""
+        return self._call("POST", ("/buckets/{bucket}/replication/sync", bucket,), body={"id": id_})
+
+    def list_targets(self) -> dict:
+        """List web hooks and S3 servers."""
+        return self._call("GET", ("/admin/targets",))
+
+    def create_target(self, *, name: str, kind: str, url: str, region: str = _UNSET, access_key: str = _UNSET, secret: str = _UNSET, ca: str = _UNSET) -> Any:
+        """Add a web hook or an S3 server."""
+        return self._call("POST", ("/admin/targets",), body={"name": name, "kind": kind, "url": url, "region": region, "access_key": access_key, "secret": secret, "ca": ca})
+
+    def put_target(self, target: str, *, kind: str, url: str, region: str = _UNSET, access_key: str = _UNSET, secret: str = _UNSET, ca: str = _UNSET) -> Any:
+        """Change a target."""
+        return self._call("PUT", ("/admin/targets/{name}", target,), body={"kind": kind, "url": url, "region": region, "access_key": access_key, "secret": secret, "ca": ca})
+
+    def delete_target(self, target: str) -> Any:
+        """Remove a target that no bucket uses."""
+        return self._call("DELETE", ("/admin/targets/{name}", target,))
+
+    def test_target(self, target: str) -> dict:
+        """Try to reach a target with its credentials."""
+        return self._call("POST", ("/admin/targets/{name}/test", target,))
+
+    def put_object_tags(self, bucket: str, *, key: str, tags: dict) -> Any:
+        """Replace the tags of an object."""
+        return self._call("PUT", ("/buckets/{bucket}/object/tags", bucket,), query={"key": key}, body={"tags": tags})
+
     def list_object_versions(self, bucket: str, *, key: str) -> dict:
         """Versions of one object, newest first."""
         return self._call("GET", ("/buckets/{bucket}/versions", bucket,), query={"key": key})
@@ -116,9 +168,21 @@ class Calls:
         """Unfinished multipart uploads."""
         return self._call("GET", ("/buckets/{bucket}/uploads", bucket,))
 
+    def begin_upload(self, bucket: str, *, key: str, content_type: str = _UNSET, overwrite: bool = _UNSET) -> dict:
+        """Begin to upload a large object in parts."""
+        return self._call("POST", ("/buckets/{bucket}/uploads", bucket,), body={"key": key, "content_type": content_type, "overwrite": overwrite})
+
     def abort_upload(self, bucket: str, *, key: str, id_: str) -> Any:
         """Abort a multipart upload."""
         return self._call("DELETE", ("/buckets/{bucket}/uploads", bucket,), query={"key": key, "id": id_})
+
+    def upload_part(self, bucket: str, data: Union[bytes, BinaryIO], *, key: str, id_: str, part: int) -> dict:
+        """Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller."""
+        return self._call("PUT", ("/buckets/{bucket}/uploads/part", bucket,), query={"key": key, "id": id_, "part": part}, data=data)
+
+    def complete_upload(self, bucket: str, *, key: str, id_: str, parts: list, overwrite: bool = _UNSET) -> dict:
+        """Make an object of the parts."""
+        return self._call("POST", ("/buckets/{bucket}/uploads/complete", bucket,), body={"key": key, "id": id_, "parts": parts, "overwrite": overwrite})
 
     def list_users(self) -> dict:
         """List users."""
@@ -291,3 +355,11 @@ class Calls:
     def remove_node(self, node: str) -> Any:
         """Remove a stopped node."""
         return self._call("DELETE", ("/cluster/nodes/{id}", node,))
+
+    def check_disks(self) -> Any:
+        """Check all stored data now."""
+        return self._call("POST", ("/cluster/scrub",))
+
+    def rebalance(self, *, running: bool) -> Any:
+        """Start or stop moving data to disks and nodes that were added."""
+        return self._call("POST", ("/cluster/rebalance",), body={"running": running})
