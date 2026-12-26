@@ -1,0 +1,19 @@
+name: Test
+on:
+  push: { branches: [main, develop] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  test:
+    # The oldest version that is supported, which newer machines do not have, and a new one.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.9" }
+      - run: python test.py
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      - run: python test.py
