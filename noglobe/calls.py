@@ -1,0 +1,257 @@
+# Written by clients/generate.mjs from docs/api/openapi.json.
+from typing import Any, BinaryIO, Union
+
+_UNSET: Any = object()
+
+
+class Calls:
+    def _call(self, method, path, query=None, body=None, data=None, raw=False) -> Any:
+        raise NotImplementedError
+
+    def start_mfa_enrollment(self, *, current_password: str = _UNSET) -> dict:
+        """Begin two-factor enrollment."""
+        return self._call("POST", ("/auth/mfa/enroll/start",), body={"current_password": current_password})
+
+    def finish_mfa_enrollment(self, *, enrollment_token: str, code: str) -> dict:
+        """Confirm two-factor enrollment."""
+        return self._call("POST", ("/auth/mfa/enroll/finish",), body={"enrollment_token": enrollment_token, "code": code})
+
+    def get_session(self) -> Any:
+        """Who is signed in."""
+        return self._call("GET", ("/auth/session",))
+
+    def change_password(self, *, current_password: str, new_password: str) -> Any:
+        """Change your password."""
+        return self._call("POST", ("/auth/password",), body={"current_password": current_password, "new_password": new_password})
+
+    def list_sign_in_providers(self) -> Any:
+        """Providers offered on the sign-in page."""
+        return self._call("GET", ("/auth/providers",))
+
+    def list_buckets(self) -> dict:
+        """List buckets."""
+        return self._call("GET", ("/buckets",))
+
+    def create_bucket(self, *, name: str) -> Any:
+        """Create a bucket."""
+        return self._call("POST", ("/buckets",), body={"name": name})
+
+    def get_bucket(self, bucket: str) -> Any:
+        """Details of a bucket."""
+        return self._call("GET", ("/buckets/{bucket}", bucket,))
+
+    def delete_bucket(self, bucket: str) -> Any:
+        """Delete an empty bucket."""
+        return self._call("DELETE", ("/buckets/{bucket}", bucket,))
+
+    def get_bucket_policy(self, bucket: str) -> dict:
+        """Read the bucket policy."""
+        return self._call("GET", ("/buckets/{bucket}/policy", bucket,))
+
+    def put_bucket_policy(self, bucket: str, *, document: str) -> Any:
+        """Replace the bucket policy."""
+        return self._call("PUT", ("/buckets/{bucket}/policy", bucket,), body={"document": document})
+
+    def delete_bucket_policy(self, bucket: str) -> Any:
+        """Remove the bucket policy."""
+        return self._call("DELETE", ("/buckets/{bucket}/policy", bucket,))
+
+    def list_objects(self, bucket: str, *, prefix: str = _UNSET, after: str = _UNSET) -> Any:
+        """List one folder level."""
+        return self._call("GET", ("/buckets/{bucket}/objects", bucket,), query={"prefix": prefix, "after": after})
+
+    def get_object_details(self, bucket: str, *, key: str) -> Any:
+        """Details of an object."""
+        return self._call("GET", ("/buckets/{bucket}/object", bucket,), query={"key": key})
+
+    def put_object(self, bucket: str, data: Union[bytes, BinaryIO], *, key: str, overwrite: bool = _UNSET) -> dict:
+        """Upload an object (the body is its content)."""
+        return self._call("PUT", ("/buckets/{bucket}/object", bucket,), query={"key": key, "overwrite": overwrite}, data=data)
+
+    def get_object(self, bucket: str, *, key: str) -> Any:
+        """Download an object."""
+        return self._call("GET", ("/buckets/{bucket}/download", bucket,), query={"key": key}, raw=True)
+
+    def delete_objects(self, bucket: str, *, keys: list = _UNSET, prefix: str = _UNSET) -> Any:
+        """Delete keys or a whole prefix, up to 500 objects per call."""
+        return self._call("POST", ("/buckets/{bucket}/delete", bucket,), body={"keys": keys, "prefix": prefix})
+
+    def list_uploads(self, bucket: str) -> Any:
+        """Unfinished multipart uploads."""
+        return self._call("GET", ("/buckets/{bucket}/uploads", bucket,))
+
+    def abort_upload(self, bucket: str, *, key: str, id_: str) -> Any:
+        """Abort a multipart upload."""
+        return self._call("DELETE", ("/buckets/{bucket}/uploads", bucket,), query={"key": key, "id": id_})
+
+    def list_users(self) -> dict:
+        """List users."""
+        return self._call("GET", ("/iam/users",))
+
+    def create_user(self, *, name: str, password: str = _UNSET, policies: list = _UNSET, groups: list = _UNSET) -> Any:
+        """Create a user."""
+        return self._call("POST", ("/iam/users",), body={"name": name, "password": password, "policies": policies, "groups": groups})
+
+    def get_user(self, user: str) -> dict:
+        """Details of a user."""
+        return self._call("GET", ("/iam/users/{name}", user,))
+
+    def delete_user(self, user: str) -> Any:
+        """Delete a user."""
+        return self._call("DELETE", ("/iam/users/{name}", user,))
+
+    def set_user_status(self, user: str, *, status: str) -> Any:
+        """Enable or disable a user."""
+        return self._call("POST", ("/iam/users/{name}/status", user,), body={"status": status})
+
+    def set_user_password(self, user: str, *, password: str) -> Any:
+        """Set a user's password."""
+        return self._call("POST", ("/iam/users/{name}/password", user,), body={"password": password})
+
+    def reset_user_mfa(self, user: str) -> Any:
+        """Remove a user's second factor."""
+        return self._call("POST", ("/iam/users/{name}/mfa/reset", user,))
+
+    def attach_user_policy(self, user: str, *, policy: str) -> Any:
+        """Attach a policy."""
+        return self._call("POST", ("/iam/users/{name}/policies", user,), body={"policy": policy})
+
+    def detach_user_policy(self, user: str, policy: str) -> Any:
+        """Detach a policy."""
+        return self._call("DELETE", ("/iam/users/{name}/policies/{policy}", user, policy,))
+
+    def list_user_sessions(self, user: str) -> Any:
+        """Open sessions of a user."""
+        return self._call("GET", ("/iam/users/{name}/sessions", user,))
+
+    def end_session(self, session_id: str) -> Any:
+        """End a session."""
+        return self._call("DELETE", ("/iam/sessions/{id}", session_id,))
+
+    def list_user_keys(self, user: str) -> dict:
+        """List a user's access keys."""
+        return self._call("GET", ("/iam/users/{name}/keys", user,))
+
+    def create_key(self, user: str, *, description: str = _UNSET, expires_in_days: int = _UNSET, policy: str = _UNSET) -> dict:
+        """Create an access key or service account."""
+        return self._call("POST", ("/iam/users/{name}/keys", user,), body={"description": description, "expires_in_days": expires_in_days, "policy": policy})
+
+    def set_key_status(self, key_id: str, *, status: str) -> Any:
+        """Enable or disable a key."""
+        return self._call("POST", ("/iam/keys/{id}/status", key_id,), body={"status": status})
+
+    def delete_key(self, key_id: str) -> Any:
+        """Delete a key."""
+        return self._call("DELETE", ("/iam/keys/{id}", key_id,))
+
+    def list_groups(self) -> dict:
+        """List groups."""
+        return self._call("GET", ("/iam/groups",))
+
+    def create_group(self, *, name: str) -> Any:
+        """Create a group."""
+        return self._call("POST", ("/iam/groups",), body={"name": name})
+
+    def get_group(self, group: str) -> dict:
+        """Details of a group."""
+        return self._call("GET", ("/iam/groups/{name}", group,))
+
+    def delete_group(self, group: str) -> Any:
+        """Delete a group."""
+        return self._call("DELETE", ("/iam/groups/{name}", group,))
+
+    def add_group_member(self, group: str, *, user: str) -> Any:
+        """Add a member."""
+        return self._call("POST", ("/iam/groups/{name}/members", group,), body={"user": user})
+
+    def remove_group_member(self, group: str, user: str) -> Any:
+        """Remove a member."""
+        return self._call("DELETE", ("/iam/groups/{name}/members/{user}", group, user,))
+
+    def attach_group_policy(self, group: str, *, policy: str) -> Any:
+        """Attach a policy."""
+        return self._call("POST", ("/iam/groups/{name}/policies", group,), body={"policy": policy})
+
+    def detach_group_policy(self, group: str, policy: str) -> Any:
+        """Detach a policy."""
+        return self._call("DELETE", ("/iam/groups/{name}/policies/{policy}", group, policy,))
+
+    def list_policies(self) -> Any:
+        """List policies."""
+        return self._call("GET", ("/iam/policies",))
+
+    def put_policy(self, *, name: str, document: str) -> Any:
+        """Create or change a policy."""
+        return self._call("POST", ("/iam/policies",), body={"name": name, "document": document})
+
+    def get_policy(self, policy: str) -> Any:
+        """A policy with its versions."""
+        return self._call("GET", ("/iam/policies/{name}", policy,))
+
+    def delete_policy(self, policy: str) -> Any:
+        """Delete a policy."""
+        return self._call("DELETE", ("/iam/policies/{name}", policy,))
+
+    def check_policy(self, *, document: str) -> dict:
+        """Check a document without saving."""
+        return self._call("POST", ("/iam/policy-check",), body={"document": document})
+
+    def get_policy_catalogue(self) -> Any:
+        """Known actions, conditions and operators."""
+        return self._call("GET", ("/iam/policy-catalogue",))
+
+    def simulate(self, *, user: str, action: str, resource: str, context: dict = _UNSET) -> dict:
+        """Would this request be allowed?."""
+        return self._call("POST", ("/iam/simulate",), body={"user": user, "action": action, "resource": resource, "context": context})
+
+    def list_identity_providers(self) -> Any:
+        """List providers."""
+        return self._call("GET", ("/iam/identity-providers",))
+
+    def create_identity_provider(self, *, display_name: str, enabled: bool, issuer: str, client_id: str, scopes: list, username_claim: str, create_users: bool, id_: str = _UNSET, client_secret: str = _UNSET, groups_claim: str = _UNSET, group_mappings: dict = _UNSET, default_groups: list = _UNSET, remove_client_secret: bool = _UNSET) -> Any:
+        """Add a provider."""
+        return self._call("POST", ("/iam/identity-providers",), body={"display_name": display_name, "enabled": enabled, "issuer": issuer, "client_id": client_id, "scopes": scopes, "username_claim": username_claim, "create_users": create_users, "id": id_, "client_secret": client_secret, "groups_claim": groups_claim, "group_mappings": group_mappings, "default_groups": default_groups, "remove_client_secret": remove_client_secret})
+
+    def get_identity_provider(self, provider: str) -> dict:
+        """A provider."""
+        return self._call("GET", ("/iam/identity-providers/{id}", provider,))
+
+    def put_identity_provider(self, provider: str, *, display_name: str, enabled: bool, issuer: str, client_id: str, scopes: list, username_claim: str, create_users: bool, id_: str = _UNSET, client_secret: str = _UNSET, groups_claim: str = _UNSET, group_mappings: dict = _UNSET, default_groups: list = _UNSET, remove_client_secret: bool = _UNSET) -> Any:
+        """Change a provider."""
+        return self._call("PUT", ("/iam/identity-providers/{id}", provider,), body={"display_name": display_name, "enabled": enabled, "issuer": issuer, "client_id": client_id, "scopes": scopes, "username_claim": username_claim, "create_users": create_users, "id": id_, "client_secret": client_secret, "groups_claim": groups_claim, "group_mappings": group_mappings, "default_groups": default_groups, "remove_client_secret": remove_client_secret})
+
+    def delete_identity_provider(self, provider: str) -> Any:
+        """Remove a provider."""
+        return self._call("DELETE", ("/iam/identity-providers/{id}", provider,))
+
+    def test_identity_provider(self, *, issuer: str) -> Any:
+        """Read a provider's configuration."""
+        return self._call("POST", ("/iam/identity-provider-test",), body={"issuer": issuer})
+
+    def get_security_overview(self) -> Any:
+        """Findings for the security center."""
+        return self._call("GET", ("/security/overview",))
+
+    def list_all_keys(self) -> dict:
+        """Every access key."""
+        return self._call("GET", ("/security/keys",))
+
+    def list_all_sessions(self) -> Any:
+        """Every open session."""
+        return self._call("GET", ("/security/sessions",))
+
+    def get_system_info(self) -> Any:
+        """Version and disks of this node."""
+        return self._call("GET", ("/system/info",))
+
+    def get_cluster(self) -> dict:
+        """Nodes, disks and repairs."""
+        return self._call("GET", ("/cluster",))
+
+    def declare_disk_lost(self, *, disk_id: str) -> Any:
+        """Declare a missing disk lost."""
+        return self._call("POST", ("/cluster/lost-disks",), body={"disk_id": disk_id})
+
+    def remove_node(self, node: str) -> Any:
+        """Remove a stopped node."""
+        return self._call("DELETE", ("/cluster/nodes/{id}", node,))
