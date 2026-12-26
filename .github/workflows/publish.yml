@@ -1,0 +1,23 @@
+# A release such as v0.4.1 goes to PyPI. There is no secret: PyPI trusts this
+# workflow of this repository (Trusted Publishing).
+name: Publish
+on:
+  release:
+    types: [published]
+permissions: { contents: read }
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: The tag must match the version
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)"
+      - run: pip install build && python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
