@@ -148,6 +148,22 @@ class Calls:
         """List one folder level."""
         return self._call("GET", ("/buckets/{bucket}/objects", bucket,), query={"prefix": prefix, "after": after})
 
+    def get_sharing(self, bucket: str, *, key: str = _UNSET) -> dict:
+        """What people without an account can read."""
+        return self._call("GET", ("/buckets/{bucket}/sharing", bucket,), query={"key": key})
+
+    def set_public(self, bucket: str, *, path: str, public: bool) -> dict:
+        """Make an object, a folder or the bucket public or private."""
+        return self._call("PUT", ("/buckets/{bucket}/sharing/public", bucket,), body={"path": path, "public": public})
+
+    def create_link(self, bucket: str, *, key: str, seconds: int, download: bool) -> dict:
+        """Create a link to an object."""
+        return self._call("POST", ("/buckets/{bucket}/sharing/links", bucket,), body={"key": key, "seconds": seconds, "download": download})
+
+    def end_link(self, bucket: str, *, id_: str) -> Any:
+        """End a link."""
+        return self._call("DELETE", ("/buckets/{bucket}/sharing/links", bucket,), query={"id": id_})
+
     def get_object_details(self, bucket: str, *, key: str) -> Any:
         """Details of an object."""
         return self._call("GET", ("/buckets/{bucket}/object", bucket,), query={"key": key})
