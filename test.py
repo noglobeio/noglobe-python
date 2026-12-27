@@ -325,6 +325,21 @@ class Server(TestCase):
         with (client or self.client).download("py-test", key) as content:
             return content.read()
 
+    def test_upload_form(self):
+        c = self.client
+        form = c.create_upload_form("py-test", key_prefix="forms/", max_bytes=1 << 20, content_type="text/plain")
+        boundary = "----noglobeuploadtest"
+        body = b""
+        for name, value in form["fields"].items():
+            body += f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode()
+        body += (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="note.txt"\r\n'
+                 f'Content-Type: text/plain\r\n\r\n').encode() + b"browser upload via python" + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(form["url"], data=body, method="POST",
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.status, 204)
+        self.assertEqual(self.read("forms/note.txt"), b"browser upload via python")
+
     def test_upload_and_info(self):
         c = self.client
         up = c.upload("py-test", self.ODD, "hello", metadata={"Owner": "a  b", "empty": ""})
