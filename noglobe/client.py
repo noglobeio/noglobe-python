@@ -8,6 +8,9 @@ import shutil
 import uuid
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
+import base64
+import hmac
+import json
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -252,6 +255,37 @@ class NoglobeClient:
         """A link that takes one ``PUT`` with the content, for at most 7 days."""
         seconds = _seconds(expires_in, 1, 7 * DAY)
         return self._connection.link(self._public, "PUT", _object_path(bucket, key), seconds, {})
+
+    def create_upload_form(self, bucket: str, *, key_prefix: str = "", max_bytes: Optional[int] = None, expires_in: Duration = 3600, content_type: Optional[str] = None, now: Optional[datetime] = None) -> dict:
+        """A signed HTML form for a browser to upload a file straight to the
+        bucket, without this key reaching the browser. ``key_prefix`` ends the
+        allowed key prefix (``${filename}`` becomes the uploaded file's name);
+        ``max_bytes`` caps the size. Returns ``{"url", "fields"}`` for a
+        ``<form method=post enctype=multipart/form-data>`` with the fields as
+        hidden inputs and ``<input type=file name=file>`` last."""
+        if not isinstance(key_prefix, str):
+            raise TypeError("key_prefix must be a string")
+        conn = self._connection
+        at = now or datetime.now(timezone.utc)
+        seconds = _seconds(expires_in, 1, 7 * DAY)
+        date = at.strftime("%Y%m%dT%H%M%SZ")
+        day = date[:8]
+        expiration = (at + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        credential = f"{conn._access_key}/{day}/{conn._region}/s3/aws4_request"
+        conditions: list = [{"bucket": bucket}, ["starts-with", "$key", key_prefix]]
+        if max_bytes is not None:
+            conditions.append(["content-length-range", 0, int(max_bytes)])
+        if content_type is not None:
+            conditions.append({"Content-Type": content_type})
+        policy = base64.b64encode(json.dumps({"expiration": expiration, "conditions": conditions}, separators=(",", ":")).encode()).decode()
+        key = f"AWS4{conn._secret_key}".encode()
+        for part in (day, conn._region, "s3", "aws4_request"):
+            key = hmac.digest(key, part.encode(), "sha256")
+        signature = hmac.digest(key, policy.encode(), "sha256").hex()
+        fields = {"key": f"{key_prefix}${{filename}}", "x-amz-algorithm": "AWS4-HMAC-SHA256", "x-amz-credential": credential, "x-amz-date": date, "policy": policy, "x-amz-signature": signature}
+        if content_type is not None:
+            fields["Content-Type"] = content_type
+        return {"url": f"{self._public.origin}/{bucket}", "fields": fields}
 
 
 def _bucket_path(bucket: str) -> str:
