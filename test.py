@@ -251,6 +251,7 @@ authorityKeyIdentifier = keyid
         self.openssl("x509", "-req", "-in", "server.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-set_serial", "2",
                      "-days", "2", "-extfile", "config", "-extensions", "server", "-out", "server.pem")
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(self.pem / "server.pem", self.pem / "server.key")
         server = QuietServer(("127.0.0.1", 0), HelloHandler)
         server.socket = context.wrap_socket(server.socket, server_side=True)
